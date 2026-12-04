@@ -35,3 +35,45 @@
   .site-common-nav { gap: 9px 15px; }
   .site-common-nav a { flex: 0 0 calc(50% - 16px); }
 }
+
+.site-page-top {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 5px 8px;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  background: #333;
+  color: #fff;
+  font: 600 0.875rem/1.15 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.site-page-top[hidden] {
+  display: none;
+}
+
+.site-page-top-arrow {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.site-page-top:focus-visible {
+  outline: 3px solid #953b2c;
+  outline-offset: 2px;
+}
+
+@media print {
+  .site-page-top {
+    display: none;
+  }
+}
