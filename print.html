@@ -1318,6 +1318,89 @@
       margin: 0;
     }
 
+    /* 用紙の外に置く、画面専用の横スクロール案内。 */
+    .preview-scroll,
+    .preview-sheet {
+      display: contents;
+    }
+
+    @media screen {
+      .preview-scroll {
+        display: block;
+        overflow-x: auto;
+      }
+
+      .preview-scroll:focus-visible {
+        outline: 2px solid #9f3d2b;
+        outline-offset: -2px;
+      }
+
+      .preview-sheet {
+        display: flow-root;
+        min-width: var(--preview-width, 297mm);
+        height: var(--preview-height, auto);
+        /* 縮小前の用紙寸法がスクロール範囲に加わるのを防ぐ。 */
+        overflow: hidden;
+        overflow: clip;
+      }
+
+      .page-wrapper {
+        display: flow-root;
+      }
+
+      .preview-scroll-hint:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 4px 10px;
+        margin: 0;
+        padding: 8px 12px;
+        background: #fff;
+        border-bottom: 1px solid #ccc;
+        color: #333;
+        font-family: -apple-system, BlinkMacSystemFont, "Yu Gothic", Meiryo, sans-serif;
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+
+      .preview-swipe-icon {
+        position: relative;
+        flex: none;
+        width: 88px;
+        height: 44px;
+      }
+
+      .preview-swipe-icon::before,
+      .preview-swipe-icon::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: url("horizontal-swipe-icon-revised.png") center / contain no-repeat;
+        mix-blend-mode: multiply;
+      }
+
+      /* 承認画像の矢印を固定し、手の部分だけを横に動かす。 */
+      .preview-swipe-icon::before {
+        clip-path: polygon(0 0, 100% 0, 100% 36%, 75% 36%, 75% 27%, 25% 27%, 25% 36%, 0 36%);
+      }
+
+      .preview-swipe-icon::after {
+        clip-path: inset(27% 28% 0 33%);
+      }
+    }
+
+    @media screen and (prefers-reduced-motion: no-preference) {
+      .preview-swipe-icon::after {
+        animation: preview-swipe 1.15s ease-in-out 3;
+      }
+    }
+
+    @keyframes preview-swipe {
+      25% { transform: translateX(-12px); }
+      75% { transform: translateX(12px); }
+    }
+
     @media print {
 
       html,
@@ -1325,7 +1408,8 @@
         background: #fff;
       }
 
-      .toolbar {
+      .toolbar,
+      .preview-scroll-hint {
         display: none;
       }
 
@@ -1381,13 +1465,10 @@
         /*
           iPhone / Android では固定倍率にせず、
           JavaScript で実際の表示幅に合わせて設定する。
-          初回描画までの予備値だけ従来の 0.42 を残す。
+          初回描画までの予備値は 0.65 とする。
         */
         transform:
-          scale(var(--preview-scale, 0.42));
-
-        margin-bottom:
-          var(--preview-margin-bottom, -115mm);
+          scale(var(--preview-scale, 0.65));
       }
 
     }
@@ -1543,6 +1624,13 @@
   </div>
 
 
+  <p id="previewScrollHint" class="preview-scroll-hint" hidden>
+    <span class="preview-swipe-icon" aria-hidden="true"></span>
+    <span>横にスクロールしてご覧ください</span>
+  </p>
+
+<div id="previewScroll" class="preview-scroll" role="region" aria-label="中陰・年回表の印刷プレビュー">
+<div class="preview-sheet">
   <div class="page-wrapper">
 
 
@@ -1765,6 +1853,8 @@
 
 
   </div>
+</div>
+</div>
 
 
   <script>
@@ -2892,97 +2982,48 @@
     }
 
 
+    let pdfPreviewFitInProgress = false;
+
     function fitPreviewToViewport() {
 
-      /*
-        A4横 297mm の設計寸法は変更せず、
-        画面表示だけを端末の実幅へ自動縮小する。
-        PDF / 印刷用のレイアウト値には一切触れない。
-      */
+      const scroll = document.getElementById("previewScroll");
+      const hint = document.getElementById("previewScrollHint");
+      const wrapper = scroll.querySelector(".page-wrapper");
+      const narrow = window.matchMedia("screen and (max-width: 900px)").matches;
 
-      const wrapper =
-        document.querySelector(
-          ".page-wrapper"
+      if (narrow) {
+        /* 既存のA4寸法で描画し、画面だけ読み取れる倍率で表示する。 */
+        const paperWidth = wrapper.offsetWidth;
+        const fitScale = Math.min(1, (scroll.clientWidth - 4) / paperWidth);
+        const scale = Math.max(0.65, fitScale);
+
+        /* 戒名説明をPDFへ取り込む間は従来の画面倍率を維持する。 */
+        const viewportWidth = window.visualViewport?.width || scroll.clientWidth;
+        const paperFitScale = Math.min(1, Math.max(1, viewportWidth - 4) / paperWidth);
+        wrapper.style.setProperty(
+          "--preview-scale",
+          String(pdfPreviewFitInProgress ? paperFitScale : scale)
         );
 
-      const page =
-        wrapper
-          ? wrapper.querySelector(
-              ".page"
-            )
-          : null;
-
-      if (
-        !wrapper ||
-        !page
-      ) {
-        return;
+        /* 画面上の用紙の実寸でスクロール範囲を決める。 */
+        scroll.style.setProperty("--preview-width", Math.ceil(paperWidth * scale) + "px");
+        scroll.style.setProperty("--preview-height", Math.ceil(wrapper.offsetHeight * scale) + "px");
+      } else {
+        wrapper.style.removeProperty("--preview-scale");
+        scroll.style.removeProperty("--preview-width");
+        scroll.style.removeProperty("--preview-height");
       }
 
-      if (
-        !window.matchMedia(
-          "screen and (max-width: 900px)"
-        ).matches
-      ) {
-        wrapper.style.removeProperty(
-          "--preview-scale"
-        );
-        wrapper.style.removeProperty(
-          "--preview-margin-bottom"
-        );
-        return;
+      const scrollable = scroll.scrollWidth > scroll.clientWidth + 1;
+      hint.hidden = !scrollable;
+
+      if (scrollable) {
+        scroll.tabIndex = 0;
+        scroll.setAttribute("aria-describedby", hint.id);
+      } else {
+        scroll.removeAttribute("tabindex");
+        scroll.removeAttribute("aria-describedby");
       }
-
-      const viewportWidth =
-        (
-          window.visualViewport &&
-          window.visualViewport.width
-        )
-          ? window.visualViewport.width
-          : document.documentElement.clientWidth;
-
-      const pageWidth =
-        page.offsetWidth;
-
-      if (
-        !viewportWidth ||
-        !pageWidth
-      ) {
-        return;
-      }
-
-      /* Safari の端数丸めで1～2pxはみ出さないよう4pxだけ余裕を取る。 */
-      const usableWidth =
-        Math.max(
-          1,
-          viewportWidth - 4
-        );
-
-      const scale =
-        Math.min(
-          1,
-          usableWidth / pageWidth
-        );
-
-      wrapper.style.setProperty(
-        "--preview-scale",
-        String(scale)
-      );
-
-      /*
-        transform は見た目だけを縮小し、元のレイアウト高は残る。
-        その余白分だけ下マージンを相殺する。
-      */
-      const unscaledHeight =
-        wrapper.offsetHeight;
-
-      wrapper.style.setProperty(
-        "--preview-margin-bottom",
-        -(
-          unscaledHeight *
-          (1 - scale)
-        ) + "px"
-      );
 
     }
 
@@ -7640,6 +7681,32 @@
 
       buildPreview();
       fitPreviewToViewport();
+
+      if (showKaimyoNotes) {
+        const scroll = document.getElementById("previewScroll");
+        const status = document.getElementById("status");
+
+        document.getElementById("pdfSaveButton").addEventListener("click", function() {
+          const isNarrow = window.matchMedia("screen and (max-width: 900px)").matches;
+          if (pdfPreviewFitInProgress || !isNarrow || scroll.scrollWidth <= scroll.clientWidth + 1) {
+            return;
+          }
+
+          pdfPreviewFitInProgress = true;
+          fitPreviewToViewport();
+
+          const restore = new MutationObserver(function() {
+            if (status.textContent === "PDFを作成しています…") {
+              return;
+            }
+
+            restore.disconnect();
+            pdfPreviewFitInProgress = false;
+            fitPreviewToViewport();
+          });
+          restore.observe(status, { childList: true });
+        }, { capture: true });
+      }
 
       /*
         iOS Safari ではフォント確定後に縦書き寸法が変わる場合があるため、
