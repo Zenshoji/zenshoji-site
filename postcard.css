@@ -1,0 +1,86 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; color: #222; background: #eaeae8; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+    "Yu Gothic", "Meiryo", sans-serif;
+  line-height: 1.6;
+}
+.toolbar {
+  width: min(680px, calc(100% - 24px));
+  margin: 20px auto;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+}
+.toolbar h1 { font-size: clamp(20px, 4.7vw, 26px); margin: 0 0 18px; text-align: center; }
+.toolbar fieldset { border: 1px solid #ccc; border-radius: 6px; margin: 12px 0; padding: 10px 12px; min-width: 0; }
+.toolbar legend, .toolbar label { font-weight: 600; }
+.toolbar .option { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 18px; cursor: pointer; }
+.toolbar input[type="checkbox"], .toolbar input[type="radio"] { accent-color: #333; width: 18px; height: 18px; flex-shrink: 0; }
+.age-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0; }
+.age-controls > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.toolbar input[type="number"], .toolbar textarea {
+  font: inherit; border: 1px solid #aaa; border-radius: 5px; background: #fff; padding: 9px;
+}
+.toolbar input[type="number"] { width: 105px; max-width: 100%; }
+.toolbar textarea { display: block; width: 100%; margin-top: 6px; resize: vertical; }
+.small-note, .print-note { color: #555; font-size: 14px; margin: 6px 0; }
+.toolbar-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.toolbar button { font: inherit; font-weight: 600; cursor: pointer; padding: 10px 16px; min-height: 44px; border-radius: 6px; color: #222; background: #fff; border: 1px solid #777; }
+.toolbar button.primary { color: #fff; background: #333; border-color: #333; }
+.toolbar button:disabled { cursor: not-allowed; opacity: .5; }
+.warning, #error { color: #a12622; font-weight: 600; }
+.preview { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; padding: 0 12px 28px; }
+.sheet-wrap { width: min(100%, 100mm); min-width: 0; container-type: inline-size; }
+.paper {
+  width: 100%; height: 148cqw; padding: 10cqw;
+  background: #fff; color: #181818; box-shadow: 0 2px 9px #0002;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-weight: 400;
+}
+.paper-content { width: 100%; max-height: 128cqw; display: flex; flex-direction: column; min-width: 0; }
+.person { text-align: center; margin-bottom: 4.3cqw; }
+.name-line {
+  display: flex; justify-content: center; align-items: baseline; gap: 2cqw;
+  font-size: 7.06cqw; /* 20pt at 100mm wide */
+  font-weight: 500; letter-spacing: .06em; line-height: 1.22; margin-bottom: 2.5cqw;
+}
+.name-line .affix { flex: none; font-size: 4.23cqw; font-weight: 400; }
+#personName { min-width: 0; overflow-wrap: anywhere; }
+.detail-line {
+  display: flex; flex-wrap: nowrap; justify-content: center; gap: 2cqw;
+  white-space: nowrap; font-size: 4.23cqw; line-height: 1.35; letter-spacing: -.035em;
+}
+.detail-line > span:empty { display: none; }
+.paper-title { font-size: 4.23cqw; font-weight: 500; letter-spacing: .15em; line-height: 1.3; text-align: center; margin: 0 0 2.2cqw; }
+.paper table { border-collapse: collapse; width: 100%; height: 70.5cqw; table-layout: fixed; font-size: 3.7cqw; line-height: 1.35; font-variant-numeric: tabular-nums; flex: none; }
+.paper th, .paper td { width: 50%; padding: 0; border-bottom: .17cqw solid #ccc; white-space: nowrap; vertical-align: middle; font-weight: 400; text-align: center; }
+.paper tbody tr:nth-child(odd) { background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.paper tr:first-child > * { border-top: .23cqw solid #999; }
+.paper tr:last-child > * { border-bottom: .23cqw solid #999; }
+.distributed { width: 24cqw; display: block; margin: 0 auto; text-align: justify; text-align-last: justify; text-justify: inter-character; }
+.detailed-date { display: grid; grid-template-columns: 1.35fr .85fr .85fr 1fr; width: 100%; align-items: center; text-align: center; font-size: 3.6cqw; }
+.year-only { display: block; width: 24cqw; margin: 0 auto; letter-spacing: .08em; }
+.table-footer { min-height: 18cqw; margin-top: 4cqw; font-size: 3.17cqw; line-height: 1.42; }
+.table-footer h3 { font-size: 3.35cqw; font-weight: 500; text-align: center; margin: 0 0 1.2cqw; letter-spacing: .12em; }
+.table-footer p { margin: 0; }
+/* 中陰表の下部は未決定。年回表と同じ高さの空白を確保する。 */
+.table-footer[hidden] { display: block !important; visibility: hidden; }
+.guide-content { min-height: 128cqw; }
+.guide-title { text-align: center; font-size: 5.5cqw; font-weight: 500; line-height: 1.3; margin: 0 0 4cqw; }
+.guide-body { flex: 1; min-height: 0; font-size: 3.6cqw; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.temple { border-top: .23cqw solid #aaa; text-align: center; font-size: 3.4cqw; line-height: 1.5; padding-top: 2.5cqw; margin-top: 3cqw; }
+.temple-name { font-size: 4.3cqw; font-weight: 500; }
+@page { size: 100mm 148mm; margin: 0; }
+@media print {
+  html, body { color: #111; background: #fff; margin: 0; padding: 0; }
+  .toolbar, .site-page-top { display: none !important; }
+  .preview { display: block; padding: 0; margin: 0; }
+  .sheet-wrap { width: 100mm; margin: 0; break-inside: avoid; page-break-inside: avoid; }
+  .sheet-wrap + .sheet-wrap:not([hidden]) { break-before: page; page-break-before: always; }
+  .paper { width: 100mm; height: 148cqw; margin: 0; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
