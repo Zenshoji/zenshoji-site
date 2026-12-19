@@ -1,0 +1,257 @@
+/* はがき版は既存の zenshojiPdfData を参照するだけで、法要日程の計算を変更しない。 */
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "zenshojiPdfData";
+  const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+  const ERA_OFFSETS = { 大正: 1911, 昭和: 1925, 平成: 1988, 令和: 2018 };
+
+  function utcDate(year, month, day) {
+    const value = new Date(0);
+    value.setUTCFullYear(year, month - 1, day);
+    if (
+      year < 1 || year > 9999 ||
+      value.getUTCFullYear() !== year ||
+      value.getUTCMonth() !== month - 1 ||
+      value.getUTCDate() !== day
+    ) return null;
+    return value;
+  }
+
+  // 現行データには西暦ISOと和暦で作成済みの中陰日付が格納される。
+  // 西暦へ表示変換するのみ。各忌日の間隔を再計算しない。
+  function parseStoredDate(value) {
+    const text = String(value || "").trim();
+    let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (match) return utcDate(+match[1], +match[2], +match[3]);
+    match = /^(\d{1,4})年(\d{1,2})月(\d{1,2})日$/.exec(text);
+    if (match) return utcDate(+match[1], +match[2], +match[3]);
+    match = /^(大正|昭和|平成|令和)(元|\d{1,3})年(\d{1,2})月(\d{1,2})日$/.exec(text);
+    if (match) {
+      const eraYear = match[2] === "元" ? 1 : Number(match[2]);
+      return eraYear >= 1
+        ? utcDate(ERA_OFFSETS[match[1]] + eraYear, +match[3], +match[4])
+        : null;
+    }
+    return null;
+  }
+
+  function dateParts(date) {
+    return [
+      date.getUTCFullYear() + "年",
+      (date.getUTCMonth() + 1) + "月",
+      date.getUTCDate() + "日",
+      "（" + WEEKDAYS[date.getUTCDay()] + "）"
+    ];
+  }
+
+  function shortChuinName(name) {
+    return ({
+      "五七日（三十五日）": "五七日",
+      "七七日（四十九日）": "四十九日",
+      "百か日": "百ヶ日"
+    })[name] || name;
+  }
+
+  function buildModel(data) {
+    if (!data || data.documentMode === "handwrittenChuin" ||
+      data.options?.documentMode === "handwrittenChuin") {
+      throw new Error("手書き用中陰表は従来のA4版から作成してください。");
+    }
+    const death = parseStoredDate(data.deathDateIso) ||
+      parseStoredDate(data.deathDateGregorian) || parseStoredDate(data.deathDateJapanese);
+    if (!death || !Array.isArray(data.chuin) || !data.chuin.length ||
+      !Array.isArray(data.nenkai) || !data.nenkai.length) {
+      throw new Error("印刷用の日程情報が不足しています。入力画面からもう一度作成してください。");
+    }
+    const chuin = data.chuin.map(function (row) {
+      const date = parseStoredDate(row.dateIso) || parseStoredDate(row.date);
+      if (!date || !row.name) throw new Error("中陰表の日付を確認できません。入力画面からもう一度作成してください。");
+      return { name: shortChuinName(String(row.name)), parts: dateParts(date) };
+    });
+    const nenkai = data.nenkai.map(function (row) {
+      const year = /^(\d{1,4})年?$/.exec(String(row.year || "").trim());
+      if (!row.name || !year) throw new Error("年回表の年を確認できません。入力画面からもう一度作成してください。");
+      return { name: String(row.name), year: year[1] + "年" };
+    });
+    let age = String(data.age ?? "").trim();
+    if (!/^\d{1,3}$/.test(age) || Number(age) < 1 || Number(age) > 150) age = "";
+    return {
+      name: String(data.name || "").trim(),
+      age: age,
+      death: death,
+      deathText: dateParts(death).slice(0, 3).join("") + "亡",
+      chuin: chuin,
+      nenkai: nenkai,
+      temple: {
+        name: String(data.temple?.name || "曹洞宗 松久山 禅昌寺"),
+        address: [data.temple?.postal || "〒092-0235", data.temple?.address || "北海道網走郡津別町幸町69-2"].join(" "),
+        tel: String(data.temple?.tel || "0152-76-2613")
+      }
+    };
+  }
+
+  function ageText(age, fullAge) {
+    const counted = age ? "行年" + age + "才" : "";
+    const full = fullAge !== "" ? "満" + fullAge + "才" : "";
+    return counted && full ? counted + "（" + full + "）" : counted || full;
+  }
+
+  function defaultMode(data, death, now = new Date()) {
+    const saved = data.postcardOptions?.mode;
+    if (saved === "chuin" || saved === "nenkai") return saved;
+    const requested = data.options?.frontTableMode;
+    if (requested === "chuin" || requested === "nenkai") return requested;
+    const today = utcDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    return (today.getTime() - death.getTime()) / 86400000 >= 100 ? "nenkai" : "chuin";
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { parseStoredDate, dateParts, buildModel, ageText, defaultMode };
+  }
+  if (typeof document === "undefined") return;
+
+  const el = id => document.getElementById(id);
+  let data, model;
+  try {
+    const stored = sessionStorage.getItem(STORAGE_KEY);
+    if (!stored) throw new Error("印刷用の情報がありません。入力画面から作成してください。");
+    data = JSON.parse(stored);
+    model = buildModel(data);
+  } catch (error) {
+    el("error").textContent = error instanceof SyntaxError
+      ? "印刷情報を読み込めません。入力画面からもう一度作成してください。"
+      : error.message;
+    el("error").hidden = false;
+    el("errorBack").hidden = false;
+    return;
+  }
+
+  const options = data.postcardOptions || {};
+  const modeInputs = Array.from(document.querySelectorAll('input[name="tableMode"]'));
+  const fullAgeInput = el("fullAge"), includeGuide = el("includeGuide"), guideText = el("guideText");
+  const printButton = el("printButton");
+  const tableBody = el("tableRows");
+  const validFullAge = value => /^\d{1,3}$/.test(value) && Number(value) >= 0 && Number(value) <= 150;
+  fullAgeInput.value = validFullAge(String(options.fullAge ?? "")) ? options.fullAge : "";
+  includeGuide.checked = options.includeGuide === true;
+  guideText.value = typeof options.guideText === "string" ? options.guideText : "";
+  modeInputs.forEach(input => { input.checked = input.value === defaultMode(data, model.death); });
+  el("personName").textContent = model.name;
+  el("prefix").hidden = el("suffix").hidden = !model.name;
+  el("deathText").textContent = model.deathText;
+  el("templeName").textContent = model.temple.name;
+  el("templeAddress").textContent = model.temple.address;
+  el("templeTel").textContent = "電話 " + model.temple.tel;
+  el("ageNote").textContent = model.age
+    ? "入力済みの行年 " + model.age + "才を使用します。満年齢は分かる場合のみ入力してください。"
+    : "行年の入力はありません。満年齢は分かる場合のみ入力してください。";
+  el("controls").hidden = el("preview").hidden = false;
+
+  function currentMode() {
+    return modeInputs.find(input => input.checked)?.value === "nenkai" ? "nenkai" : "chuin";
+  }
+
+  function span(className, text) {
+    const node = document.createElement("span");
+    if (className) node.className = className;
+    node.textContent = text;
+    return node;
+  }
+
+  function buildTable(mode) {
+    el("tableTitle").textContent = mode === "nenkai" ? "年回表" : "中陰表";
+    const rows = model[mode].map(function (row) {
+      const tr = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td");
+      th.scope = "row";
+      th.append(span("distributed", row.name));
+      if (mode === "chuin") {
+        const date = span("detailed-date", "");
+        row.parts.forEach(part => date.append(span("", part)));
+        td.append(date);
+      } else {
+        td.append(span("year-only", row.year));
+      }
+      tr.append(th, td);
+      return tr;
+    });
+    tableBody.replaceChildren(...rows);
+    el("tableFooter").hidden = mode !== "nenkai";
+  }
+
+  function saveOptions(mode) {
+    // 現在の故人情報に紐づく選択のみを保持。次の故人の既存入力からは新規データになる。
+    data.postcardOptions = {
+      mode: mode,
+      fullAge: validFullAge(fullAgeInput.value) ? fullAgeInput.value : "",
+      includeGuide: includeGuide.checked,
+      guideText: guideText.value
+    };
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  function render() {
+    const mode = currentMode();
+    buildTable(mode);
+    el("ageText").textContent = ageText(model.age, validFullAge(fullAgeInput.value) ? fullAgeInput.value : "");
+    el("guideControls").hidden = el("guideWrap").hidden = !includeGuide.checked;
+    el("guideBody").textContent = guideText.value.trim();
+    saveOptions(mode);
+    fitAndValidate();
+  }
+
+  function horizontalOverflow(node) {
+    return node.scrollWidth > node.clientWidth + 1;
+  }
+  function verticalOverflow(node) {
+    return node.scrollHeight > node.clientHeight + 1;
+  }
+
+  function fitAndValidate() {
+    const name = el("nameLine"), personName = el("personName"), detail = el("detailLine");
+    name.style.fontSize = "";
+    personName.style.whiteSpace = "nowrap";
+    let size = 7.06;
+    while ((horizontalOverflow(name) || horizontalOverflow(personName)) && size > 4.95) {
+      size = Math.max(4.94, size - .14);
+      name.style.fontSize = size + "cqw";
+    }
+    if (horizontalOverflow(personName) || horizontalOverflow(name)) personName.style.whiteSpace = "normal";
+    detail.style.fontSize = "";
+    size = 4.23;
+    while (horizontalOverflow(detail) && size > 3.54) {
+      size = Math.max(3.53, size - .1);
+      detail.style.fontSize = size + "cqw";
+    }
+    let warning = "";
+    if (fullAgeInput.validity.badInput || (fullAgeInput.value !== "" && !validFullAge(fullAgeInput.value))) {
+      warning = "満年齢は0〜150の整数を入力してください。";
+    } else if (horizontalOverflow(detail) || verticalOverflow(el("tableContent")) || horizontalOverflow(el("tableContent"))) {
+      warning = "表の内容が用紙内に収まりません。氏名・年齢などの入力を確認してください。";
+    } else if (includeGuide.checked && !guideText.value.trim()) {
+      warning = "法要ガイドを印刷する場合は文面を入力してください。";
+    } else if (includeGuide.checked && (verticalOverflow(el("guideContent")) || verticalOverflow(el("guideBody")) || horizontalOverflow(el("guideContent")))) {
+      warning = "法要ガイドが1ページに収まりません。文面を短くするか、ガイド印刷を外してください。";
+    }
+    el("layoutWarning").textContent = warning;
+    el("layoutWarning").hidden = !warning;
+    printButton.disabled = Boolean(warning);
+    return !warning;
+  }
+
+  modeInputs.forEach(input => input.addEventListener("change", render));
+  [fullAgeInput, guideText].forEach(input => input.addEventListener("input", render));
+  includeGuide.addEventListener("change", render);
+  printButton.addEventListener("click", function () {
+    if (fitAndValidate()) window.print();
+  });
+  el("backButton").addEventListener("click", function () {
+    if (document.referrer.endsWith("/confirm.html")) window.history.back();
+    else window.location.href = "confirm.html";
+  });
+  window.addEventListener("resize", fitAndValidate);
+  window.addEventListener("beforeprint", fitAndValidate);
+  if (window.ResizeObserver) new ResizeObserver(fitAndValidate).observe(el("tablePaper"));
+  if (document.fonts) document.fonts.ready.then(fitAndValidate);
+  render();
+})();
