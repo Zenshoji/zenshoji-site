@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>はがき版中陰表・年回表 | 禅昌寺</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="stylesheet" href="site-common.css">
+  <link rel="stylesheet" href="postcard.css">
+  <script src="postcard.js" defer></script>
+  <script src="page-top.js" defer></script>
+</head>
+<body>
+  <main>
+    <section class="toolbar" id="toolbar">
+      <h1>はがき版中陰表・年回表</h1>
+      <p id="error" role="alert" hidden></p>
+      <div id="controls" hidden>
+        <fieldset>
+          <legend>表の種類</legend>
+          <label class="option"><input type="radio" name="tableMode" value="chuin" checked> 中陰表</label>
+          <label class="option"><input type="radio" name="tableMode" value="nenkai"> 年回表</label>
+        </fieldset>
+        <div class="age-controls">
+          <div>
+            <label for="fullAge">満年齢（任意）</label>
+            <input type="number" id="fullAge" min="0" max="150" step="1" inputmode="numeric" placeholder="例：78">
+          </div>
+          <p class="small-note" id="ageNote">入力済みの行年はそのまま使用します。満年齢は分かる場合のみ入力してください。</p>
+        </div>
+        <fieldset>
+          <legend>法要ガイド（任意）</legend>
+          <label class="option"><input type="checkbox" id="includeGuide"> 法要ガイドも印刷する</label>
+          <div id="guideControls" hidden>
+            <p class="small-note">ガイドは2ページ目に出力します。両面印刷はプリンターの印刷設定で選択してください。</p>
+          </div>
+        </fieldset>
+        <p class="print-note">印刷設定：はがき（100 × 148mm）・縦向き・倍率100%。余白とヘッダー／フッターはなし、背景のグラフィックはオンにしてください。</p>
+        <p id="layoutWarning" role="alert" class="warning" hidden></p>
+        <div class="toolbar-buttons">
+          <button type="button" id="printButton" class="primary">印刷・PDF保存</button>
+          <button type="button" id="backButton">確認画面へ戻る</button>
+        </div>
+      </div>
+      <p id="errorBack" hidden><a href="memorial.html">中陰表・年回表の入力へ戻る</a></p>
+    </section>
+    <div class="preview" id="preview" hidden>
+      <div class="sheet-wrap">
+        <section class="paper" id="tablePaper" aria-label="はがき印刷プレビュー">
+          <div class="paper-content" id="tableContent">
+            <header class="person">
+              <div class="name-line" id="nameLine">
+                <span class="affix" id="prefix">故</span><span id="personName"></span><span class="affix" id="suffix">殿</span>
+              </div>
+              <div class="detail-line" id="detailLine">
+                <span id="deathText"></span><span id="ageText"></span>
+              </div>
+            </header>
+            <h2 class="paper-title" id="tableTitle">中陰表</h2>
+            <table id="datesTable" aria-labelledby="tableTitle">
+              <tbody id="tableRows"></tbody>
+            </table>
+            <div class="table-footer" id="tableFooter">
+              <div id="chuinFooter">
+                <h3>四十九日までのご準備について</h3>
+                <p>四十九日までに本位牌をご用意ください。新たにお仏壇をお求めになる場合や、ご納骨については、早めにお寺へご相談ください。</p>
+              </div>
+              <div id="nenkaiFooter" hidden>
+                <h3>祥月命日のお勤めについて</h3>
+                <p>年回忌に当たらない年も、祥月命日のご供養をお勤めいたします。お気軽にお寺へご相談ください。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="sheet-wrap" id="guideWrap" hidden>
+        <section class="paper guide-paper" id="guidePaper" aria-label="法要ガイドの印刷プレビュー">
+          <div class="paper-content guide-content" id="guideContent">
+            <h2 class="guide-title">ご法要のご案内</h2>
+            <div id="guideBody" class="guide-body">
+              <section class="guide-section">
+                <h3>法要の日程について</h3>
+                <div class="guide-paragraphs">
+                  <p>法要は、忌日・ご命日当日、またはそれより前の日にお勤めすることが望ましいとされています。</p>
+                  <p>※お葬式のご依頼により、法要の時間変更をお願いする場合がございます。</p>
+                </div>
+              </section>
+              <section class="guide-section">
+                <h3>ご法要の準備について</h3>
+                <div class="guide-paragraphs">
+                  <p>お位牌・お写真・お供え物をご準備ください。お寺でご法要を行う際は、ご持参ください。</p>
+                  <p>お寺でご法要のみを行う場合、会場使用料はいただいておりません。広間での会食を伴う場合は、1万円をいただいております。</p>
+                </div>
+              </section>
+              <section class="guide-section">
+                <h3>お申し込み・お問い合わせ</h3>
+                <div class="guide-paragraphs">
+                  <p>ご法要の日程相談は、おおむね2～3か月前からお受けしております。ご希望に添えない場合もございますので、候補日をいくつかご検討ください。</p>
+                </div>
+              </section>
+            </div>
+            <footer class="temple">
+              <div class="temple-name" id="templeName"></div>
+              <div id="templeAddress"></div>
+              <div id="templeTel"></div>
+            </footer>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
