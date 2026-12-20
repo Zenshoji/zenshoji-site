@@ -205,41 +205,101 @@
     return node.scrollHeight > node.clientHeight + 1;
   }
 
+  // 氏名だけを2行に分ける候補。空白で区切れる場合はそれを優先する。
+  function nameBreaks(value) {
+    const preferred = [], fallback = [];
+    const segments = typeof Intl.Segmenter === "function"
+      ? Array.from(new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(value), part => part.segment)
+      : Array.from(value);
+    let index = 0;
+    for (let i = 0; i < segments.length - 1; i++) {
+      index += segments[i].length;
+      const left = segments[i], right = segments[i + 1];
+      if (!value.slice(0, index).trim() || !value.slice(index).trim()) continue;
+      if (/\s/u.test(right) && !/\s/u.test(left)) preferred.push(index);
+      else if (!/\s/u.test(left) && !/\s/u.test(right) &&
+        !/^[ッっャュョゃゅょァィゥェォぁぃぅぇぉヮゎー、。，．）)」』・\uFE00-\uFE0F\p{M}]/u.test(right) &&
+        !/[（(「『]$/u.test(left)) fallback.push(index);
+    }
+    // 異常に長い入力では候補数を抑え、中央に近い候補を先に測る。
+    const nearest = items => items.sort((a, b) => Math.abs(a - value.length / 2) -
+      Math.abs(b - value.length / 2)).slice(0, 64);
+    return { preferred: nearest(preferred), fallback: nearest(fallback) };
+  }
+
   function fitAndValidate() {
     const name = el("nameLine"), personName = el("personName"), detail = el("detailLine");
-    // 故・氏名・殿をまとめて1行に収める。氏名は20ptから約9ptまで必要な分だけ縮小。
     const nameOverflow = () => name.scrollWidth > name.clientWidth ||
       personName.scrollWidth > personName.clientWidth;
     // 印刷前の再評価でも非表示のプレビューを測れるよう、先に制限を解除する。
     [el("preview"), el("toolbar")].forEach(node => node.classList.remove("name-invalid"));
+    name.classList.remove("name-wrapped");
+    personName.textContent = model.name;
     name.style.fontSize = "";
     name.style.letterSpacing = "";
     name.style.gap = "";
-    let size = 7.06;
-    const minNameSize = 3.18;
-    while (nameOverflow() && size > 4.95) {
-      size = Math.max(4.95, size - .14);
-      name.style.fontSize = size + "cqw";
-    }
-    // 通常の字間を維持できない長名だけ余分な字間・間隔を詰める（字幅は変形しない）。
-    if (nameOverflow()) {
-      name.style.letterSpacing = "0";
-      name.style.gap = "1cqw";
-      while (nameOverflow() && size > minNameSize) {
-        size = Math.max(minNameSize, size - .14);
-        name.style.fontSize = size + "cqw";
-      }
-    }
-    const nameInvalid = nameOverflow();
     detail.style.fontSize = "";
-    size = 4.23;
+    let size = 4.23;
     while (horizontalOverflow(detail) && size > 3.54) {
       size = Math.max(3.53, size - .1);
       detail.style.fontSize = size + "cqw";
     }
+
+    // 通常は従来どおり1行。約16ptまでで収まらない場合だけ、氏名部分を2行にする。
+    size = 7.06;
+    const minOneLineSize = 5.65, minNameSize = 3.18;
+    while (nameOverflow() && size > minOneLineSize) {
+      size = Math.max(minOneLineSize, size - .14);
+      name.style.fontSize = size + "cqw";
+    }
+    let nameInvalid = nameOverflow();
+    if (nameInvalid) {
+      name.classList.add("name-wrapped");
+      const parts = nameBreaks(model.name);
+      const setBreak = index => {
+        personName.replaceChildren(span("name-part", model.name.slice(0, index)),
+          span("name-part", model.name.slice(index)));
+      };
+      // それぞれの候補を実際に描画して幅を測り、長い方が最も短くなる分割を選ぶ。
+      const bestBreak = candidates => {
+        let best = null, bestWidth = Infinity;
+        for (const index of candidates) {
+          setBreak(index);
+          const width = personName.getBoundingClientRect().width;
+          if (width < bestWidth) { best = index; bestWidth = width; }
+        }
+        return best;
+      };
+      const doesNotFit = () => nameOverflow() || verticalOverflow(el("tableContent"));
+      const fitTwoLines = candidates => {
+        if (!candidates.length) return false;
+        size = 7.06;
+        name.style.fontSize = size + "cqw";
+        name.style.letterSpacing = "";
+        name.style.gap = "";
+        const index = bestBreak(candidates);
+        if (index === null) return false;
+        setBreak(index);
+        while (doesNotFit() && size > minOneLineSize) {
+          size = Math.max(minOneLineSize, size - .14);
+          name.style.fontSize = size + "cqw";
+        }
+        if (doesNotFit()) {
+          // 文字そのものは横方向に変形させず、余分な字間・間隔を調整する。
+          name.style.letterSpacing = "0";
+          name.style.gap = "1cqw";
+          while (doesNotFit() && size > minNameSize) {
+            size = Math.max(minNameSize, size - .14);
+            name.style.fontSize = size + "cqw";
+          }
+        }
+        return !doesNotFit();
+      };
+      nameInvalid = !(fitTwoLines(parts.preferred) || fitTwoLines(parts.fallback));
+    }
     let warning = "";
     if (nameInvalid) {
-      warning = "氏名が長く、はがきの1行に収まりません。確認画面へ戻り、A4版での印刷をご検討ください。";
+      warning = "氏名が長く、はがきの2行に収まりません。確認画面へ戻り、A4版での印刷をご検討ください。";
     } else if (fullAgeInput.validity.badInput || (fullAgeInput.value !== "" && !validFullAge(fullAgeInput.value))) {
       warning = "満年齢は0〜150の整数を入力してください。";
     } else if (horizontalOverflow(detail) || verticalOverflow(el("tableContent")) || horizontalOverflow(el("tableContent"))) {
