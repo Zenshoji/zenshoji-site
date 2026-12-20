@@ -207,18 +207,30 @@
 
   function fitAndValidate() {
     const name = el("nameLine"), personName = el("personName"), detail = el("detailLine");
+    // 故・氏名・殿をまとめて1行に収める。氏名は20ptから約9ptまで必要な分だけ縮小。
+    const nameOverflow = () => name.scrollWidth > name.clientWidth ||
+      personName.scrollWidth > personName.clientWidth;
+    // 印刷前の再評価でも非表示のプレビューを測れるよう、先に制限を解除する。
+    [el("preview"), el("toolbar")].forEach(node => node.classList.remove("name-invalid"));
     name.style.fontSize = "";
-    name.classList.remove("name-wrapped");
-    personName.style.whiteSpace = "nowrap";
+    name.style.letterSpacing = "";
+    name.style.gap = "";
     let size = 7.06;
-    while ((horizontalOverflow(name) || horizontalOverflow(personName)) && size > 4.95) {
-      size = Math.max(4.94, size - .14);
+    const minNameSize = 3.18;
+    while (nameOverflow() && size > 4.95) {
+      size = Math.max(4.95, size - .14);
       name.style.fontSize = size + "cqw";
     }
-    if (horizontalOverflow(personName) || horizontalOverflow(name)) {
-      personName.style.whiteSpace = "normal";
-      name.classList.add("name-wrapped");
+    // 通常の字間を維持できない長名だけ余分な字間・間隔を詰める（字幅は変形しない）。
+    if (nameOverflow()) {
+      name.style.letterSpacing = "0";
+      name.style.gap = "1cqw";
+      while (nameOverflow() && size > minNameSize) {
+        size = Math.max(minNameSize, size - .14);
+        name.style.fontSize = size + "cqw";
+      }
     }
+    const nameInvalid = nameOverflow();
     detail.style.fontSize = "";
     size = 4.23;
     while (horizontalOverflow(detail) && size > 3.54) {
@@ -226,7 +238,9 @@
       detail.style.fontSize = size + "cqw";
     }
     let warning = "";
-    if (fullAgeInput.validity.badInput || (fullAgeInput.value !== "" && !validFullAge(fullAgeInput.value))) {
+    if (nameInvalid) {
+      warning = "氏名が長く、はがきの1行に収まりません。確認画面へ戻り、A4版での印刷をご検討ください。";
+    } else if (fullAgeInput.validity.badInput || (fullAgeInput.value !== "" && !validFullAge(fullAgeInput.value))) {
       warning = "満年齢は0〜150の整数を入力してください。";
     } else if (horizontalOverflow(detail) || verticalOverflow(el("tableContent")) || horizontalOverflow(el("tableContent"))) {
       warning = "表の内容が用紙内に収まりません。氏名・年齢などの入力を確認してください。";
@@ -235,6 +249,7 @@
     }
     el("layoutWarning").textContent = warning;
     el("layoutWarning").hidden = !warning;
+    if (nameInvalid) [el("preview"), el("toolbar")].forEach(node => node.classList.add("name-invalid"));
     printButton.disabled = Boolean(warning);
     return !warning;
   }
