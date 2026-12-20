@@ -38,7 +38,7 @@ body {
   background: #fff; color: #181818; box-shadow: 0 2px 9px #0002;
   display: flex; align-items: center; justify-content: center;
   overflow: hidden;
-  font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif;
   font-weight: 400;
 }
 .paper-content { width: 100%; max-height: 128cqw; display: flex; flex-direction: column; min-width: 0; }
@@ -49,6 +49,10 @@ body {
   font-weight: 500; letter-spacing: .06em; line-height: 1.22; margin-bottom: 2.5cqw;
 }
 .name-line .affix { flex: none; font-size: 4.23cqw; font-weight: 400; }
+/* 長い氏名が折り返す場合のみ、故・氏名・殿を自然な文中の順序で配置する。 */
+.name-line.name-wrapped { display: block; }
+.name-line.name-wrapped #prefix { margin-right: 2cqw; }
+.name-line.name-wrapped #suffix { margin-left: 2cqw; }
 #personName { min-width: 0; overflow-wrap: anywhere; }
 .detail-line {
   display: flex; flex-wrap: nowrap; justify-content: center; gap: 2cqw;

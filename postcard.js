@@ -208,13 +208,17 @@
   function fitAndValidate() {
     const name = el("nameLine"), personName = el("personName"), detail = el("detailLine");
     name.style.fontSize = "";
+    name.classList.remove("name-wrapped");
     personName.style.whiteSpace = "nowrap";
     let size = 7.06;
     while ((horizontalOverflow(name) || horizontalOverflow(personName)) && size > 4.95) {
       size = Math.max(4.94, size - .14);
       name.style.fontSize = size + "cqw";
     }
-    if (horizontalOverflow(personName) || horizontalOverflow(name)) personName.style.whiteSpace = "normal";
+    if (horizontalOverflow(personName) || horizontalOverflow(name)) {
+      personName.style.whiteSpace = "normal";
+      name.classList.add("name-wrapped");
+    }
     detail.style.fontSize = "";
     size = 4.23;
     while (horizontalOverflow(detail) && size > 3.54) {
