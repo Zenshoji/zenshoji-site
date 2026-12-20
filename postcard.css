@@ -67,8 +67,6 @@ body {
 .table-footer { min-height: 18cqw; margin-top: 4cqw; font-size: 3.17cqw; line-height: 1.42; }
 .table-footer h3 { font-size: 3.35cqw; font-weight: 500; text-align: center; margin: 0 0 1.2cqw; letter-spacing: .12em; }
 .table-footer p { margin: 0; }
-/* 中陰表の下部は未決定。年回表と同じ高さの空白を確保する。 */
-.table-footer[hidden] { display: block !important; visibility: hidden; }
 /* 裏面ガイドだけ左右5mm、本文はさらに左右2mm内側。表面の余白・書体は維持。 */
 .guide-paper {
   padding: 10cqw 5cqw;

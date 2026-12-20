@@ -175,7 +175,8 @@
       return tr;
     });
     tableBody.replaceChildren(...rows);
-    el("tableFooter").hidden = mode !== "nenkai";
+    el("chuinFooter").hidden = mode !== "chuin";
+    el("nenkaiFooter").hidden = mode !== "nenkai";
   }
 
   function saveOptions(mode) {
