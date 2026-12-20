@@ -21,11 +21,10 @@ body {
 .toolbar input[type="checkbox"], .toolbar input[type="radio"] { accent-color: #333; width: 18px; height: 18px; flex-shrink: 0; }
 .age-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0; }
 .age-controls > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.toolbar input[type="number"], .toolbar textarea {
+.toolbar input[type="number"] {
   font: inherit; border: 1px solid #aaa; border-radius: 5px; background: #fff; padding: 9px;
 }
 .toolbar input[type="number"] { width: 105px; max-width: 100%; }
-.toolbar textarea { display: block; width: 100%; margin-top: 6px; resize: vertical; }
 .small-note, .print-note { color: #555; font-size: 14px; margin: 6px 0; }
 .toolbar-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
 .toolbar button { font: inherit; font-weight: 600; cursor: pointer; padding: 10px 16px; min-height: 44px; border-radius: 6px; color: #222; background: #fff; border: 1px solid #777; }
@@ -70,11 +69,41 @@ body {
 .table-footer p { margin: 0; }
 /* 中陰表の下部は未決定。年回表と同じ高さの空白を確保する。 */
 .table-footer[hidden] { display: block !important; visibility: hidden; }
-.guide-content { min-height: 128cqw; }
-.guide-title { text-align: center; font-size: 5.5cqw; font-weight: 500; line-height: 1.3; margin: 0 0 4cqw; }
-.guide-body { flex: 1; min-height: 0; font-size: 3.6cqw; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.temple { border-top: .23cqw solid #aaa; text-align: center; font-size: 3.4cqw; line-height: 1.5; padding-top: 2.5cqw; margin-top: 3cqw; }
-.temple-name { font-size: 4.3cqw; font-weight: 500; }
+/* 裏面ガイドだけ左右5mm、本文はさらに左右2mm内側。表面の余白・書体は維持。 */
+.guide-paper {
+  padding: 10cqw 5cqw;
+  --guide-serif: "Noto Serif CJK JP", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --guide-sans: "Noto Sans CJK JP", "Yu Gothic UI", "Yu Gothic", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+  font-family: var(--guide-serif);
+}
+.guide-content { flex: none; }
+.guide-title {
+  flex: none; text-align: center; font-size: 5.29cqw; font-weight: 400;
+  line-height: 1.25; margin: 0 0 2.55cqw;
+}
+.guide-body {
+  flex: none; font-family: var(--guide-sans); color: #474747; font-size: 3.46cqw;
+  line-height: 1.43; font-weight: 400; line-break: strict; overflow-wrap: anywhere;
+}
+.guide-section + .guide-section { margin-top: 2.29cqw; }
+.guide-section h3 {
+  display: flex; align-items: center; min-height: 6.35cqw; margin: 0;
+  padding: .5cqw 1.83cqw; background: #eee; color: #181818;
+  font-family: var(--guide-serif); font-size: 3.81cqw; font-weight: 400;
+  line-height: 1.3; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.guide-paragraphs { padding: 1.06cqw 2cqw 0; }
+.guide-paragraphs p { margin: 0; }
+.guide-paragraphs p + p { margin-top: 1.23cqw; }
+.temple {
+  flex: none; border-top: .16cqw solid #aaa; text-align: center;
+  font-family: var(--guide-sans); font-size: 3.28cqw; color: #474747;
+  line-height: 1.42; padding-top: 3.26cqw; margin-top: 5.56cqw;
+}
+.temple-name {
+  font-family: var(--guide-serif); font-size: 4.94cqw; font-weight: 400;
+  color: #181818; line-height: 1.25; margin-bottom: .55cqw;
+}
 @page { size: 100mm 148mm; margin: 0; }
 @media print {
   html, body { color: #111; background: #fff; margin: 0; padding: 0; }

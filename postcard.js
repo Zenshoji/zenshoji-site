@@ -84,7 +84,7 @@
       chuin: chuin,
       nenkai: nenkai,
       temple: {
-        name: String(data.temple?.name || "曹洞宗 松久山 禅昌寺"),
+        name: "松久山 禅昌寺",
         address: [data.temple?.postal || "〒092-0235", data.temple?.address || "北海道網走郡津別町幸町69-2"].join(" "),
         tel: String(data.temple?.tel || "0152-76-2613")
       }
@@ -129,13 +129,12 @@
 
   const options = data.postcardOptions || {};
   const modeInputs = Array.from(document.querySelectorAll('input[name="tableMode"]'));
-  const fullAgeInput = el("fullAge"), includeGuide = el("includeGuide"), guideText = el("guideText");
+  const fullAgeInput = el("fullAge"), includeGuide = el("includeGuide");
   const printButton = el("printButton");
   const tableBody = el("tableRows");
   const validFullAge = value => /^\d{1,3}$/.test(value) && Number(value) >= 0 && Number(value) <= 150;
   fullAgeInput.value = validFullAge(String(options.fullAge ?? "")) ? options.fullAge : "";
   includeGuide.checked = options.includeGuide === true;
-  guideText.value = typeof options.guideText === "string" ? options.guideText : "";
   modeInputs.forEach(input => { input.checked = input.value === defaultMode(data, model.death); });
   el("personName").textContent = model.name;
   el("prefix").hidden = el("suffix").hidden = !model.name;
@@ -184,8 +183,7 @@
     data.postcardOptions = {
       mode: mode,
       fullAge: validFullAge(fullAgeInput.value) ? fullAgeInput.value : "",
-      includeGuide: includeGuide.checked,
-      guideText: guideText.value
+      includeGuide: includeGuide.checked
     };
     try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
   }
@@ -195,7 +193,6 @@
     buildTable(mode);
     el("ageText").textContent = ageText(model.age, validFullAge(fullAgeInput.value) ? fullAgeInput.value : "");
     el("guideControls").hidden = el("guideWrap").hidden = !includeGuide.checked;
-    el("guideBody").textContent = guideText.value.trim();
     saveOptions(mode);
     fitAndValidate();
   }
@@ -228,10 +225,8 @@
       warning = "満年齢は0〜150の整数を入力してください。";
     } else if (horizontalOverflow(detail) || verticalOverflow(el("tableContent")) || horizontalOverflow(el("tableContent"))) {
       warning = "表の内容が用紙内に収まりません。氏名・年齢などの入力を確認してください。";
-    } else if (includeGuide.checked && !guideText.value.trim()) {
-      warning = "法要ガイドを印刷する場合は文面を入力してください。";
     } else if (includeGuide.checked && (verticalOverflow(el("guideContent")) || verticalOverflow(el("guideBody")) || horizontalOverflow(el("guideContent")))) {
-      warning = "法要ガイドが1ページに収まりません。文面を短くするか、ガイド印刷を外してください。";
+      warning = "法要ガイドが1ページに収まりません。ブラウザーの表示・印刷設定を確認してください。";
     }
     el("layoutWarning").textContent = warning;
     el("layoutWarning").hidden = !warning;
@@ -240,7 +235,7 @@
   }
 
   modeInputs.forEach(input => input.addEventListener("change", render));
-  [fullAgeInput, guideText].forEach(input => input.addEventListener("input", render));
+  fullAgeInput.addEventListener("input", render);
   includeGuide.addEventListener("change", render);
   printButton.addEventListener("click", function () {
     if (fitAndValidate()) window.print();

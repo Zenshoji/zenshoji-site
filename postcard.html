@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="site-common.css">
   <link rel="stylesheet" href="postcard.css">
   <script src="postcard.js" defer></script>
+  <script src="page-top.js" defer></script>
 </head>
 <body>
   <main>
@@ -32,8 +33,6 @@
           <legend>法要ガイド（任意）</legend>
           <label class="option"><input type="checkbox" id="includeGuide"> 法要ガイドも印刷する</label>
           <div id="guideControls" hidden>
-            <label for="guideText">法要ガイドの文面</label>
-            <textarea id="guideText" rows="6"></textarea>
             <p class="small-note">ガイドは2ページ目に出力します。両面印刷はプリンターの印刷設定で選択してください。</p>
           </div>
         </fieldset>
@@ -73,7 +72,28 @@
         <section class="paper guide-paper" id="guidePaper" aria-label="法要ガイドの印刷プレビュー">
           <div class="paper-content guide-content" id="guideContent">
             <h2 class="guide-title">ご法要のご案内</h2>
-            <div id="guideBody" class="guide-body"></div>
+            <div id="guideBody" class="guide-body">
+              <section class="guide-section">
+                <h3>法要の日程について</h3>
+                <div class="guide-paragraphs">
+                  <p>法要は、忌日・ご命日当日、またはそれより前の日にお勤めすることが望ましいとされています。</p>
+                  <p>※お葬式のご依頼により、法要の時間変更をお願いする場合がございます。</p>
+                </div>
+              </section>
+              <section class="guide-section">
+                <h3>ご法要の準備について</h3>
+                <div class="guide-paragraphs">
+                  <p>お位牌・お写真・お供え物をご準備ください。お寺でご法要を行う際は、ご持参ください。</p>
+                  <p>お寺でご法要のみを行う場合、会場使用料はいただいておりません。広間での会食を伴う場合は、1万円をいただいております。</p>
+                </div>
+              </section>
+              <section class="guide-section">
+                <h3>お申し込み・お問い合わせ</h3>
+                <div class="guide-paragraphs">
+                  <p>ご法要の日程相談は、おおむね2～3か月前からお受けしております。ご希望に添えない場合もございますので、候補日をいくつかご検討ください。</p>
+                </div>
+              </section>
+            </div>
             <footer class="temple">
               <div class="temple-name" id="templeName"></div>
               <div id="templeAddress"></div>
