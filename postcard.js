@@ -99,7 +99,7 @@
 
   function defaultMode(data, death, now = new Date()) {
     const saved = data.postcardOptions?.mode;
-    if (saved === "chuin" || saved === "nenkai") return saved;
+    if (saved === "chuin" || saved === "nenkai" || saved === "both") return saved;
     const requested = data.options?.frontTableMode;
     if (requested === "chuin" || requested === "nenkai") return requested;
     const today = utcDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -131,14 +131,29 @@
   const modeInputs = Array.from(document.querySelectorAll('input[name="tableMode"]'));
   const fullAgeInput = el("fullAge"), includeGuide = el("includeGuide");
   const printButton = el("printButton");
-  const tableBody = el("tableRows");
+  // 同じ表面レイアウトを複製し、両方のモードでのみ2枚目を表示する。
+  // IDとaria-labelledbyを一意に保ち、単独印刷時の表面は従来と同じDOMを使用。
+  const secondWrap = el("tableWrap").cloneNode(true);
+  secondWrap.id = "tableWrapSecond";
+  secondWrap.querySelectorAll("[id]").forEach(node => { node.id += "Second"; });
+  secondWrap.querySelectorAll("[aria-labelledby]").forEach(node => {
+    node.setAttribute("aria-labelledby", node.getAttribute("aria-labelledby") + "Second");
+  });
+  secondWrap.hidden = true;
+  el("guideWrap").before(secondWrap);
+  const firstSheet = id => el(id);
+  const secondSheet = id => el(id + "Second");
+  const sheets = [firstSheet, secondSheet];
+  const visibleSheets = () => secondWrap.hidden ? [firstSheet] : sheets;
   const validFullAge = value => /^\d{1,3}$/.test(value) && Number(value) >= 0 && Number(value) <= 150;
   fullAgeInput.value = validFullAge(String(options.fullAge ?? "")) ? options.fullAge : "";
   includeGuide.checked = options.includeGuide === true;
   modeInputs.forEach(input => { input.checked = input.value === defaultMode(data, model.death); });
-  el("personName").textContent = model.name;
-  el("prefix").hidden = el("suffix").hidden = !model.name;
-  el("deathText").textContent = model.deathText;
+  sheets.forEach(sheet => {
+    sheet("personName").textContent = model.name;
+    sheet("prefix").hidden = sheet("suffix").hidden = !model.name;
+    sheet("deathText").textContent = model.deathText;
+  });
   el("templeName").textContent = model.temple.name;
   el("templeAddress").textContent = model.temple.address;
   el("templeTel").textContent = "電話 " + model.temple.tel;
@@ -148,7 +163,7 @@
   el("controls").hidden = el("preview").hidden = false;
 
   function currentMode() {
-    return modeInputs.find(input => input.checked)?.value === "nenkai" ? "nenkai" : "chuin";
+    return modeInputs.find(input => input.checked)?.value || "chuin";
   }
 
   function span(className, text) {
@@ -158,8 +173,10 @@
     return node;
   }
 
-  function buildTable(mode) {
-    el("tableTitle").textContent = mode === "nenkai" ? "年回表" : "中陰表";
+  function buildTable(mode, sheet) {
+    const title = mode === "nenkai" ? "年回表" : "中陰表";
+    sheet("tableTitle").textContent = title;
+    sheet("tablePaper").setAttribute("aria-label", title + "の印刷プレビュー");
     const rows = model[mode].map(function (row) {
       const tr = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td");
       th.scope = "row";
@@ -174,9 +191,9 @@
       tr.append(th, td);
       return tr;
     });
-    tableBody.replaceChildren(...rows);
-    el("chuinFooter").hidden = mode !== "chuin";
-    el("nenkaiFooter").hidden = mode !== "nenkai";
+    sheet("tableRows").replaceChildren(...rows);
+    sheet("chuinFooter").hidden = mode !== "chuin";
+    sheet("nenkaiFooter").hidden = mode !== "nenkai";
   }
 
   function saveOptions(mode) {
@@ -191,8 +208,15 @@
 
   function render() {
     const mode = currentMode();
-    buildTable(mode);
-    el("ageText").textContent = ageText(model.age, validFullAge(fullAgeInput.value) ? fullAgeInput.value : "");
+    const both = mode === "both";
+    secondWrap.hidden = !both;
+    buildTable(both ? "chuin" : mode, firstSheet);
+    if (both) buildTable("nenkai", secondSheet);
+    const age = ageText(model.age, validFullAge(fullAgeInput.value) ? fullAgeInput.value : "");
+    visibleSheets().forEach(sheet => { sheet("ageText").textContent = age; });
+    el("guideNote").textContent = both
+      ? "ご案内は3ページ目に1枚だけ出力します。3枚を別々のはがきにする場合は片面印刷を選択してください。"
+      : "ご案内は2ページ目に出力します。両面印刷はプリンターの印刷設定で選択してください。";
     el("guideControls").hidden = el("guideWrap").hidden = !includeGuide.checked;
     saveOptions(mode);
     fitAndValidate();
@@ -227,12 +251,10 @@
     return { preferred: nearest(preferred), fallback: nearest(fallback) };
   }
 
-  function fitAndValidate() {
-    const name = el("nameLine"), personName = el("personName"), detail = el("detailLine");
+  function fitSheet(sheet) {
+    const name = sheet("nameLine"), personName = sheet("personName"), detail = sheet("detailLine");
     const nameOverflow = () => name.scrollWidth > name.clientWidth ||
       personName.scrollWidth > personName.clientWidth;
-    // 印刷前の再評価でも非表示のプレビューを測れるよう、先に制限を解除する。
-    [el("preview"), el("toolbar")].forEach(node => node.classList.remove("name-invalid"));
     name.classList.remove("name-wrapped");
     personName.textContent = model.name;
     name.style.fontSize = "";
@@ -270,7 +292,7 @@
         }
         return best;
       };
-      const doesNotFit = () => nameOverflow() || verticalOverflow(el("tableContent"));
+      const doesNotFit = () => nameOverflow() || verticalOverflow(sheet("tableContent"));
       const fitTwoLines = candidates => {
         if (!candidates.length) return false;
         size = 7.06;
@@ -297,15 +319,27 @@
       };
       nameInvalid = !(fitTwoLines(parts.preferred) || fitTwoLines(parts.fallback));
     }
+    return {
+      nameInvalid,
+      tableInvalid: horizontalOverflow(detail) || verticalOverflow(sheet("tableContent")) ||
+        horizontalOverflow(sheet("tableContent"))
+    };
+  }
+
+  function fitAndValidate() {
+    // 印刷前の再評価でも非表示のプレビューを測れるよう、先に制限を解除する。
+    [el("preview"), el("toolbar")].forEach(node => node.classList.remove("name-invalid"));
+    const fit = visibleSheets().map(fitSheet);
+    const nameInvalid = fit.some(result => result.nameInvalid);
     let warning = "";
     if (nameInvalid) {
       warning = "氏名が長く、はがきの2行に収まりません。確認画面へ戻り、A4版での印刷をご検討ください。";
     } else if (fullAgeInput.validity.badInput || (fullAgeInput.value !== "" && !validFullAge(fullAgeInput.value))) {
       warning = "満年齢は0〜150の整数を入力してください。";
-    } else if (horizontalOverflow(detail) || verticalOverflow(el("tableContent")) || horizontalOverflow(el("tableContent"))) {
+    } else if (fit.some(result => result.tableInvalid)) {
       warning = "表の内容が用紙内に収まりません。氏名・年齢などの入力を確認してください。";
     } else if (includeGuide.checked && (verticalOverflow(el("guideContent")) || verticalOverflow(el("guideBody")) || horizontalOverflow(el("guideContent")))) {
-      warning = "法要ガイドが1ページに収まりません。ブラウザーの表示・印刷設定を確認してください。";
+      warning = "ご法要のご案内が1ページに収まりません。ブラウザーの表示・印刷設定を確認してください。";
     }
     el("layoutWarning").textContent = warning;
     el("layoutWarning").hidden = !warning;
@@ -326,7 +360,10 @@
   });
   window.addEventListener("resize", fitAndValidate);
   window.addEventListener("beforeprint", fitAndValidate);
-  if (window.ResizeObserver) new ResizeObserver(fitAndValidate).observe(el("tablePaper"));
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(fitAndValidate);
+    sheets.forEach(sheet => observer.observe(sheet("tablePaper")));
+  }
   if (document.fonts) document.fonts.ready.then(fitAndValidate);
   render();
 })();
