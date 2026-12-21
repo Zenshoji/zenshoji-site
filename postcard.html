@@ -21,6 +21,7 @@
           <legend>表の種類</legend>
           <label class="option"><input type="radio" name="tableMode" value="chuin" checked> 中陰表</label>
           <label class="option"><input type="radio" name="tableMode" value="nenkai"> 年回表</label>
+          <label class="option"><input type="radio" name="tableMode" value="both"> 中陰表・年回表の両方</label>
         </fieldset>
         <div class="age-controls">
           <div>
@@ -30,10 +31,10 @@
           <p class="small-note" id="ageNote">入力済みの行年はそのまま使用します。満年齢は分かる場合のみ入力してください。</p>
         </div>
         <fieldset>
-          <legend>法要ガイド（任意）</legend>
-          <label class="option"><input type="checkbox" id="includeGuide"> 法要ガイドも印刷する</label>
+          <legend>ご案内</legend>
+          <label class="option"><input type="checkbox" id="includeGuide"> 法要の日程・準備などのご案内も印刷する</label>
           <div id="guideControls" hidden>
-            <p class="small-note">ガイドは2ページ目に出力します。両面印刷はプリンターの印刷設定で選択してください。</p>
+            <p class="small-note" id="guideNote">ご案内は2ページ目に出力します。両面印刷はプリンターの印刷設定で選択してください。</p>
           </div>
         </fieldset>
         <p class="print-note">印刷設定：はがき（100 × 148mm）・縦向き・倍率100%。余白とヘッダー／フッターはなし、背景のグラフィックはオンにしてください。</p>
@@ -46,12 +47,12 @@
       <p id="errorBack" hidden><a href="memorial.html">中陰表・年回表の入力へ戻る</a></p>
     </section>
     <div class="preview" id="preview" hidden>
-      <div class="sheet-wrap">
+      <div class="sheet-wrap" id="tableWrap">
         <section class="paper" id="tablePaper" aria-label="はがき印刷プレビュー">
           <div class="paper-content" id="tableContent">
             <header class="person">
               <div class="name-line" id="nameLine">
-                <span class="affix" id="prefix">故</span><span id="personName"></span><span class="affix" id="suffix">殿</span>
+                <span class="affix" id="prefix">故</span><span class="person-name" id="personName"></span><span class="affix" id="suffix">殿</span>
               </div>
               <div class="detail-line" id="detailLine">
                 <span id="deathText"></span><span id="ageText"></span>
@@ -75,7 +76,7 @@
         </section>
       </div>
       <div class="sheet-wrap" id="guideWrap" hidden>
-        <section class="paper guide-paper" id="guidePaper" aria-label="法要ガイドの印刷プレビュー">
+        <section class="paper guide-paper" id="guidePaper" aria-label="ご法要のご案内の印刷プレビュー">
           <div class="paper-content guide-content" id="guideContent">
             <h2 class="guide-title">ご法要のご案内</h2>
             <div id="guideBody" class="guide-body">
