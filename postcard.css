@@ -50,10 +50,10 @@ body {
   font-weight: 500; letter-spacing: .06em; line-height: 1.22; margin-bottom: 2.5cqw;
 }
 .name-line .affix { flex: none; font-size: min(4.23cqw, .85em); font-weight: 400; }
-#personName { flex: none; white-space: nowrap; overflow-wrap: normal; }
+.person-name { flex: none; white-space: nowrap; overflow-wrap: normal; }
 /* 長い氏名のみ2行。故・殿は左右の中央にそれぞれ固定。 */
 .name-line.name-wrapped { align-items: center; }
-#personName .name-part { display: block; white-space: nowrap; text-align: center; }
+.person-name .name-part { display: block; white-space: nowrap; text-align: center; }
 /* 収まらない氏名を途中まで表示・印刷しない。警告を確認して入力へ戻る。 */
 .name-invalid .name-line { visibility: hidden; }
 .detail-line {
