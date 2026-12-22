@@ -159,3 +159,27 @@
     body:has(.site-common-footer) .input-card :is(select,input) { padding-inline:6px; }
   }
 }
+
+@media screen {
+  body:has(.site-common-footer) :is(.site-common-meta,.code,.photo-figure figcaption,.date,.fulltext-note,.primary-label,.small,.eight-list span) {
+    font-size:1rem;
+    line-height:1.8;
+    color:var(--sub);
+  }
+  body:has(.site-common-footer) .links a {
+    font:600 1rem/1.7 var(--sans);
+    color:var(--leaf);
+    text-decoration:underline;
+    text-underline-offset:.2em;
+    display:inline-block;
+    padding-block:9px;
+  }
+  body:has(.site-common-footer) :is(.original,.fulltext-body) {
+    font-size:1.125rem;
+    line-height:2.4;
+  }
+  @media (max-width:700px) {
+    body:has(.site-common-footer) :is(.original,.fulltext-body) { font-size:1.0625rem; }
+    body:has(.site-common-footer) :is(.original,.fulltext-inner) { padding-inline:12px; }
+  }
+}
