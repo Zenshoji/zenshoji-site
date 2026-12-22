@@ -51,7 +51,10 @@
       background: #222;
       text-align: center;
       isolation: isolate;
-      touch-action: pan-y;
+      touch-action: pan-y pinch-zoom;
+      display: grid;
+      grid-template-rows: 1fr auto 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .hero-slides,
@@ -129,8 +132,7 @@
     }
 
     .hero-title {
-      position: absolute;
-      inset: 0;
+      grid-row: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -139,6 +141,54 @@
       pointer-events: none;
       text-shadow: 0 2px 18px rgba(0, 0, 0, 0.34);
     }
+
+    .hero-brand {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-down {
+      grid-row: 3;
+      align-self: end;
+      justify-self: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 16px;
+      margin-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      font-size: 1.0625rem;
+      font-weight: 600;
+      line-height: 1.5;
+      text-shadow: 0 1px 5px #000;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: min(12rem, 45%);
+      background: linear-gradient(transparent, rgba(0,0,0,.62));
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .hero a:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    .hero-down:hover { text-decoration: underline; text-underline-offset: 4px; }
+    #guide { scroll-margin-top: min(12svh, 88px); }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      .hero-down svg { animation: guide-down 1.6s ease-in-out 2; }
+    }
+    @keyframes guide-down { 50% { transform: translateY(5px); } }
+    @media (max-height: 460px) {
+      .hero .hero-title { padding-block: 8px; }
+      .hero .hero-kamon { width: 48px; margin-bottom: 4px; }
+      .hero .hero-down { margin-bottom: env(safe-area-inset-bottom, 0px); }
+    }
+    @media print { .hero-down { display: none; } }
 
     .hero-kamon {
       width: clamp(80px, 7vw, 95px);
@@ -421,21 +471,30 @@
     <div class="hero-overlay" aria-hidden="true"></div>
 
     <div class="hero-title">
-      <!--
-        家紋素材：Wikimedia Commons「Maru ni karahana.png」
-        CC0 1.0（縮小・白色化）
-      -->
-      <img
-        src="kamon-maru-ni-karahana.png"
-        class="hero-kamon"
-        alt="丸に唐花"
-        width="512"
-        height="512"
-      >
-      <p class="hero-sect">曹洞宗</p>
-      <h1>松久山 禅昌寺</h1>
-      <p class="hero-location">網走郡 津別町</p>
+      <a class="hero-brand" href="#guide" aria-label="松久山 禅昌寺　お知らせ・ご案内へ">
+        <!--
+          家紋素材：Wikimedia Commons「Maru ni karahana.png」
+          CC0 1.0（縮小・白色化）
+        -->
+        <img
+          src="kamon-maru-ni-karahana.png"
+          class="hero-kamon"
+          alt="丸に唐花"
+          width="512"
+          height="512"
+        >
+        <p class="hero-sect">曹洞宗</p>
+        <h1>松久山 禅昌寺</h1>
+        <p class="hero-location">網走郡 津別町</p>
+      </a>
     </div>
+
+    <a class="hero-down" href="#guide">
+      お知らせ・ご案内を見る
+      <svg aria-hidden="true" width="52" height="17" viewBox="0 0 52 17">
+        <path d="M3 3L26 14L49 3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
 
     <button
       type="button"
@@ -452,6 +511,7 @@
     >&#8250;</button>
   </header>
 
+  <div id="guide" tabindex="-1"></div>
   <section class="news" id="newsSection">
     <div class="container">
       <h2 class="section-title">最新のお知らせ</h2>
@@ -826,7 +886,9 @@
           const link = document.createElement("a");
           link.href = item.url;
           if (link.origin === location.origin && /^\/meinichi-liff\/learning\/(articles|words)\//.test(link.pathname)) {
-            link.searchParams.set("from", "hp");
+            const articleUrl = new URL(link.href);
+            articleUrl.searchParams.set("from", "hp");
+            link.href = articleUrl.href;
           }
           link.textContent = item.title;
           title.appendChild(link);
