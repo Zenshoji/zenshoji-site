@@ -825,6 +825,9 @@
         if (item.url) {
           const link = document.createElement("a");
           link.href = item.url;
+          if (link.origin === location.origin && /^\/meinichi-liff\/learning\/(articles|words)\//.test(link.pathname)) {
+            link.searchParams.set("from", "hp");
+          }
           link.textContent = item.title;
           title.appendChild(link);
         } else {
